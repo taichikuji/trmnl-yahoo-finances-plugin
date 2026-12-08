@@ -9,10 +9,29 @@ polling_headers: |-
   User-Agent: Mozilla/5.0
 polling_url: >-
   {%- assign entries = symbol | default: 'NTNX' | upcase | split: ',' -%}
+  {%- assign valid_hi = '234567' -%}
+  {%- assign valid_lo = '0123456789ABCDEF' -%}
+  {%- assign skip_hex = '20,25,2C,7F' | split: ',' -%}
   {%- capture list -%}
   {%- for entry in entries -%}
   {%- assign ticker = entry | strip -%}
-  {%- if ticker != '' -%}{{ ticker }},{%- endif -%}
+  {%- if ticker != '' -%}
+  {%- if ticker contains '%' -%}
+  {%- assign parts = ticker | append: '_' | split: '%' -%}
+  {%- assign can_decode = true -%}
+  {%- for part in parts offset: 1 -%}
+  {%- assign hi = part | slice: 0, 1 -%}
+  {%- assign lo = part | slice: 1, 1 -%}
+  {%- assign hex = part | slice: 0, 2 -%}
+  {%- unless part.size >= 2 and valid_hi contains hi and valid_lo contains lo -%}
+  {%- assign can_decode = false -%}
+  {%- endunless -%}
+  {%- if skip_hex contains hex -%}{%- assign can_decode = false -%}{%- endif -%}
+  {%- endfor -%}
+  {%- if can_decode -%}{%- assign ticker = ticker | replace: '+', '%2B' | url_decode | upcase -%}{%- endif -%}
+  {%- endif -%}
+  {{ ticker }},
+  {%- endif -%}
   {%- endfor -%}
   {%- endcapture -%}
   {%- assign entries = list | split: ',' | uniq -%}
@@ -32,7 +51,7 @@ polling_url: >-
   {%- if saved.key == key and saved.next == integer and saved.next >= 0 and saved.next < entries.size -%}
   {%- assign index = saved.next -%}
   {%- endif -%}
-  https://query1.finance.yahoo.com/v8/finance/chart/{{ entries[index] | url_decode | upcase | url_encode }}?
+  https://query1.finance.yahoo.com/v8/finance/chart/{{ entries[index] | url_encode }}?
   {%- case dateRanges -%}
   {%- when '1d|1' -%}range=1d&interval=1m
   {%- when '1m|30' -%}range=1mo&interval=15m

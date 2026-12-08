@@ -30,11 +30,17 @@ function symbolFor(value) {
   return text;
 }
 
+function normalizeSymbol(value) {
+  const ticker = String(value).trim().toUpperCase();
+  return ticker.includes('%') && /^(?:[^%]|%(?!20|25|2C|7F)[2-7][0-9A-F])+$/.test(ticker)
+    ? decodeURIComponent(ticker).toUpperCase() : ticker;
+}
+
 // Match polling_url using core Liquid filters only. Keep the list out of Saved
 // State: a small checksum and cursor leave room for the latest successful chart.
 function selection(input) {
   const value = input?.trmnl?.plugin_settings?.custom_fields_values?.symbol;
-  const symbols = [...new Set(String(value || 'NTNX').toUpperCase().split(',').map(s => s.trim()).filter(Boolean))];
+  const symbols = [...new Set(String(value || 'NTNX').split(',').map(normalizeSymbol).filter(Boolean))];
   if (!symbols.length) symbols.push('NTNX');
   const list = symbols.join(',');
   const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ^.=+&-%,';
