@@ -5,10 +5,40 @@
 {% assign legacy_font_size = fields.fontSize | plus: 0 %}
 {% if fields.fontSize == 'description--large' or legacy_font_size > 12 %}{% assign label_class = 'description description--large' %}{% endif %}
 {% assign line_width = fields.lineWidth | default: 2 | plus: 0 | at_least: 1 | at_most: 5 %}
-{% case fields.locale %}
-  {% when 'es' %}{% assign words = 'DATOS NO DISPONIBLES|DATOS ANTIGUOS|Se intentará en la próxima actualización.|Datos de mercado|Estimación FX|Horario extendido|Horario regular|Sin precios guardados para esta selección|desde el primer precio|Sube|Baja|Sin cambios' | split: '|' %}
-  {% else %}{% assign words = 'DATA UNAVAILABLE|STALE DATA|Next refresh will try again.|Market data|FX estimate|Extended hours|Regular hours|No saved prices for this selection|from first bar|Up|Down|Unchanged' | split: '|' %}
-{% endcase %}
+{% capture translations_json %}
+{
+  "en": {
+    "unavailable": "DATA UNAVAILABLE",
+    "stale": "STALE DATA",
+    "retry": "Next refresh will try again.",
+    "market_data": "Market data",
+    "fx_estimate": "FX estimate",
+    "extended_hours": "Extended hours",
+    "regular_hours": "Regular hours",
+    "no_saved_prices": "No saved prices for this selection",
+    "from_first_bar": "from first bar",
+    "up": "Up",
+    "down": "Down",
+    "unchanged": "Unchanged"
+  },
+  "es": {
+    "unavailable": "DATOS NO DISPONIBLES",
+    "stale": "DATOS ANTIGUOS",
+    "retry": "Se intentará en la próxima actualización.",
+    "market_data": "Datos de mercado",
+    "fx_estimate": "Estimación FX",
+    "extended_hours": "Horario extendido",
+    "regular_hours": "Horario regular",
+    "no_saved_prices": "Sin precios guardados para esta selección",
+    "from_first_bar": "desde el primer precio",
+    "up": "Sube",
+    "down": "Baja",
+    "unchanged": "Sin cambios"
+  }
+}
+{% endcapture %}
+{% assign translations = translations_json | parse_json %}
+{% assign copy = translations[fields.locale] | default: translations.en %}
 {% case quote.range %}
   {% when '1d' %}{% assign range_label = '1D' %}
   {% when '1mo' %}{% assign range_label = '1M' %}
@@ -112,7 +142,7 @@
 {% endtemplate %}
 
 {% template quote_change %}
-{% case direction %}{% when 'up' %}{% assign direction_label = words[9] %}{% when 'down' %}{% assign direction_label = words[10] %}{% else %}{% assign direction_label = words[11] %}{% endcase %}
+{% case direction %}{% when 'up' %}{% assign direction_label = copy.up %}{% when 'down' %}{% assign direction_label = copy.down %}{% else %}{% assign direction_label = copy.unchanged %}{% endcase %}
 <div class="description description--large lg:description--xlarge flex flex--row flex--left flex--wrap flex--bottom gap--xsmall w--min-0 w--[100cqw]" data-quote-performance>
   <span class="flex flex--row gap--xsmall {% if direction == 'up' %}bg--white{% else %}text--black{% endif %}" data-quote-return="{{ direction | escape }}" aria-label="{{ direction_label | escape }} {{ quote.percent_label | escape }}% · {{ range_label | escape }}">
     <svg class="w--3 h--3 no-shrink" viewBox="0 0 12 12" aria-hidden="true">
@@ -127,7 +157,7 @@
 {% template quote_status %}
 <div class="{{ label_class }} lg:description--xlarge{% unless quote.price_label.size > 15 %} absolute{% endunless %} self--end right--2 text--right {% if label_class contains 'description--large' %}top--10 lg:top--14{% else %}top--9 lg:top--16{% endif %}" data-quote-session>
   <span class="text--regular" data-quote-status>{{ quote.interval | escape }}{% if quote.group > 1 %} ×{{ quote.group }}{% endif %}</span><br>
-  <span class="text--regular">{% if quote.extended %}{{ words[5] }}{% else %}{{ words[6] }}{% endif %}</span>
+  <span class="text--regular">{% if quote.extended %}{{ copy.extended_hours }}{% else %}{{ copy.regular_hours }}{% endif %}</span>
 </div>
 {% assign has_notice = false %}
 {% if quote.stale == true or quote.fx_iso != '' %}{% assign has_notice = true %}{% endif %}
@@ -139,10 +169,10 @@
     {%- assign separator = '' -%}
     {%- if quote.stale == true -%}{{ quote.detail | escape }}{% assign separator = ' · ' %}{%- endif -%}
     {%- if quote.chart_type != 'line' and quote.has_ohlc != true -%}{{ separator }}OHLC unavailable · line shown{% assign separator = ' · ' %}{%- endif -%}
-    {%- if quote.fx_iso != '' -%}{{ separator }}{{ quote.native_currency | escape }}→{{ quote.currency | escape }} · {{ words[4] }}{% assign separator = ' · ' %}{%- endif -%}
-    {%- if quote.range == '1d' and quote.return_basis == 'first_close' -%}{{ separator }}{{ words[8] }}{%- endif -%}
+    {%- if quote.fx_iso != '' -%}{{ separator }}{{ quote.native_currency | escape }}→{{ quote.currency | escape }} · {{ copy.fx_estimate }}{% assign separator = ' · ' %}{%- endif -%}
+    {%- if quote.range == '1d' and quote.return_basis == 'first_close' -%}{{ separator }}{{ copy.from_first_bar }}{%- endif -%}
   </span>
-  {% if quote.stale == true %}<span class="label label--small label--filled no-shrink">{{ words[1] | escape }}</span>{% endif %}
+  {% if quote.stale == true %}<span class="label label--small label--filled no-shrink">{{ copy.stale | escape }}</span>{% endif %}
 </div>
 {% endif %}
 {% endtemplate %}
@@ -314,22 +344,22 @@
   {% for density in densities %}
     {% assign model = quote.charts[density] | default: quote %}
     <div class="stretch flex flex--col gap--small w--full w--min-0{% unless density == 'normal' %} hidden{% endunless %}" data-chart-density="{{ density }}">
-      {% render 'quote_status', label_class: label_class, quote: model, words: words %}
+      {% render 'quote_status', label_class: label_class, quote: model, copy: copy %}
       {% render 'price_chart', label_class: label_class, quote: model, fields: fields, direction: direction, range_label: range_label, line_width: line_width, reference_gap: reference_gap %}
     </div>
   {% endfor %}
 </div>
 {% else %}
-  {% render 'quote_status', label_class: label_class, quote: quote, words: words %}
+  {% render 'quote_status', label_class: label_class, quote: quote, copy: copy %}
   {% render 'price_chart', label_class: label_class, quote: quote, fields: fields, direction: direction, range_label: range_label, line_width: line_width, reference_gap: reference_gap %}
 {% endif %}
 {% endtemplate %}
 
 {% template unavailable_message %}
 <div class="stretch flex flex--col flex--center gap--small text--center w--full">
-  <span class="title title--small" data-clamp="1">{{ words[0] | escape }}</span>
+  <span class="title title--small" data-clamp="1">{{ copy.unavailable | escape }}</span>
   <span class="{{ label_class }} w--full" data-clamp="2" title="{{ quote.detail | escape }}">{{ quote.detail | escape }}</span>
-  <span class="{{ label_class }} w--full">{{ words[7] | escape }}.<br />{{ words[2] | escape }}</span>
+  <span class="{{ label_class }} w--full">{{ copy.no_saved_prices | escape }}.<br />{{ copy.retry | escape }}</span>
 </div>
 {% endtemplate %}
 
@@ -337,6 +367,6 @@
 <div class="title_bar" data-quote-footer>
   <img class="image image--adaptive w--7 h--7" src="data:image/svg+xml;base64,{{ svg_logo | base64_encode }}" alt="STONKS logo">
   <span class="title">{{ title | default: 'STONKS' | escape }}</span>
-  <span class="instance no-shrink">{% if quote.has_data == true %}<time datetime="{{ quote.market_iso | escape }}" title="{{ words[3] | escape }}: {{ quote.market_label | escape }}" aria-label="{{ words[3] | escape }}: {{ quote.market_label | escape }}"><span data-timestamp-full>{{ quote.market_label_compact | escape }}</span><span class="hidden" data-timestamp-short>{{ quote.market_label_compact | slice: -5, 5 | escape }}</span></time>{% else %}{{ quote.symbol | escape }} · {{ range_label | escape }}{% endif %}</span>
+  <span class="instance no-shrink">{% if quote.has_data == true %}<time datetime="{{ quote.market_iso | escape }}" title="{{ copy.market_data | escape }}: {{ quote.market_label | escape }}" aria-label="{{ copy.market_data | escape }}: {{ quote.market_label | escape }}"><span data-timestamp-full>{{ quote.market_label_compact | escape }}</span><span class="hidden" data-timestamp-short>{{ quote.market_label_compact | slice: -5, 5 | escape }}</span></time>{% else %}{{ quote.symbol | escape }} · {{ range_label | escape }}{% endif %}</span>
 </div>
 {% endtemplate %}
