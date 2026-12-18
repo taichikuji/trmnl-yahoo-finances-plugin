@@ -1,5 +1,7 @@
 # STONKS
 
+[![TRMNL installs](https://badges.trmnl.us/badge/installs?recipe=522884)](https://trmnl.com/recipes/522884)
+
 A TRMNL Yahoo Finances plugin to display ETFs, Stocks and even Crypto!
 
 Yahoo Finance prices and charts for your TRMNL. Rotate stocks, ETFs, indices, forex and crypto with line, OHLC bar or candle charts and historical currency conversion. No market-data API key needed.
