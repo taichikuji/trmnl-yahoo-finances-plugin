@@ -35,6 +35,7 @@ function createLiquid() {
     },
     render() {}
   });
+  liquid.registerFilter('parse_json', value => JSON.parse(value));
   liquid.registerFilter('append_random', value => String(value) + randomUUID().replaceAll('-', ''));
   return liquid;
 }

@@ -106,12 +106,12 @@ Prices and returns use unadjusted closes, excluding reinvested dividends. Native
 
 [.trmnlp.yml](.trmnlp.yml) supplies a fixed, clearly labelled synthetic quote with Serverless disabled for local preview. It contains no credentials or live market history. Use `trmnlp serve` from this directory for native local rendering.
 
-For the local device preview matrix, run from the repository root with Node 20+:
+For the local device preview matrix, run from the repository root with Bun 1.5+:
 
 ```sh
-npm install --no-save --package-lock=false --ignore-scripts liquidjs@10.30.1 playwright-core@1.64.1 yaml@2.9.1
-npx playwright-core install --with-deps chromium
-TRMNL_BROWSER=chromium node scripts/preview.cjs
+bun install --frozen-lockfile --ignore-scripts
+bunx --bun playwright-core install --with-deps chromium
+TRMNL_BROWSER=chromium bun scripts/preview.cjs
 ```
 
 These packages are development tools only.
